@@ -71,6 +71,9 @@ func Run() int {
 	noProject := flag.Bool("no-project", false, "skip project-specific AGENTS.md and skill directories")
 	runningFlag := flag.Bool("running", false, "with -sessions, filter to sessions that are currently running")
 	flag.StringVar(tag, "t", "", "tag (short)")
+	usageFlag := flag.Bool("usage", false, "report token usage and estimated cost across sessions (honors -since, -t, -repo, -temp)")
+	usageBy := flag.String("by", "model", "with -usage, group by: model, repo, tag, day, session")
+	jsonOut := flag.Bool("json", false, "with -usage, force JSON output even on a terminal")
 	flag.Parse()
 
 	// currentRepo is the basename of the current git/jj repo root (or cwd if
@@ -115,6 +118,10 @@ func Run() int {
 	if *doctor {
 		printDoctor(cfg)
 		return 0
+	}
+
+	if *usageFlag {
+		return runUsage(*usageBy, *jsonOut, *since, *tag, currentRepo, *temp)
 	}
 
 	if *sessions {

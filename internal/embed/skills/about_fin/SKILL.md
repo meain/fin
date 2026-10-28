@@ -47,6 +47,8 @@ fin -sessions -t work                  # list sessions tagged "work"
 fin -sessions -t -work                 # list sessions NOT tagged "work"
 fin -c -repo "follow up"               # continue last session created in the current repo
 fin -sessions -repo                    # list sessions created in the current repo
+fin -usage                             # token usage and estimated USD cost per model across sessions
+fin -usage -by repo -since 1w          # group by model|repo|tag|day|session; honors -since, -t, -repo, -temp
 fin -fork "try different approach"     # fork the last session into a new one and continue from there
 fin -s <uuid> -fork "try differently"  # fork a specific session
 fin -doctor                            # print diagnostic summary: models, providers (key status), tools, skills, AGENTS.md files
@@ -107,6 +109,10 @@ Progressive disclosure: only skill names and descriptions are loaded at startup.
 - Tag sessions with `-tag <name>` or `-t <name>`. Use `-t <name>` with `-c` or `-sessions` to filter by tag; prefix with `-` (e.g. `-t -work`) to exclude sessions with that tag.
 - Each session automatically records the repo it was started in (basename of the git/jj repo root, or cwd if neither is detected). Use `-repo` with `-c` or `-sessions` to filter to sessions created in the current repo.
 - Fork sessions with `-fork`: copies all messages into a new session with `previous_session` pointing to the origin. Forks are shown grouped under their parent in `fin -sessions` (TTY) and as a flat array with `parent_id` in JSON. Exports walk the full ancestor chain root-first.
+
+### Usage and cost
+- `fin -usage` sums the per-response token usage (input, output, cache read, cache write) recorded in sessions, including subagent messages, and prints a table (JSON when piped or with `-json`). Group with `-by model|repo|tag|day|session`; filter with `-since`, `-t`, `-repo`, `-temp`.
+- Prices come from LiteLLM's public price table, downloaded at runtime and cached at `~/.cache/fin/litellm_prices.json` for 24h (a stale cache is used if the download fails). Models missing from the table show `?`/`*` and are listed under the table. Messages copied by `-fork` are counted once. Only providers that report usage (currently Anthropic) contribute.
 
 ### Export
 - **JSON** — full session with all messages and metadata

@@ -69,6 +69,9 @@ var usageGroups = []usageGroup{
 		flags: []usageFlag{
 			{"-config <path>", "path to config file"},
 			{"-doctor", "print diagnostic info: tools, models, skills, AGENTS.md files"},
+			{"-usage", "report token usage and estimated cost across sessions"},
+			{"-by <key>", "with -usage, group by: model, repo, tag, day, session"},
+			{"-json", "with -usage, force JSON output even on a terminal"},
 			{"-migrate", "rename existing session files to the current filename format"},
 			{"-export <fmt>", "export format: json, html, message"},
 			{"-ui <mode>", "output mode: default, minimal, quiet, debug, json"},

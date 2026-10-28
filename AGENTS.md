@@ -10,6 +10,7 @@ Opinionated CLI agent harness in Go. Minimal dependencies, raw HTTP to LLM provi
 main.go                              # os.Exit(cli.Run())
 internal/
   cli/         cli.go                # flag parsing, session glue, the user-turn driver, -sessions/-export/-match dispatch
+               usagereport.go        # -usage [-by model|repo|tag|day|session]: token + cost report (JSON piped, table on TTY)
                doctor.go             # -doctor: print diagnostic summary of tools, models, skills, AGENTS.md, providers
   agent/       agent.go              # Agent type, New(), AddUserMessage, Messages, SetMessages
                loop.go               # run(), runTurn, approveAll, runToolsParallel, detectCompactSummary, appendToolResults, consumeStream, approveTool
@@ -28,6 +29,8 @@ internal/
                filename.go           # buildFilename/parseFilename: <timestamp>---<uuid>---<repo>---<name>---<temp>.jsonl
                migrate.go            # Migrate: renames legacy-format session files, backfills header Repo to match filename
                match.go              # FindMatching, scoreSession, extractKeywords, stopWords
+               usage.go              # AggregateUsage: per-group token totals (dedupes fork-copied messages, walks SubMessages)
+  pricing/     pricing.go            # LiteLLM price table: Load (runtime fetch, 24h disk cache), Lookup, Price.Cost
   skill/       skill.go              # Skill, ParseMD, Discover (walks up cwd, then ~), scanDir
   prompt/      prompt.go             # BuildSystem (gates base prompt by enabled tools)
                project.go            # readAgentsMD, findProjectFile (uses fsutil.WalkUpFromCwd)
@@ -65,6 +68,7 @@ prompt → skill, embed, config, fsutil
 tool   → types
 provider → types
 session → types, config, fsutil
+pricing → types, config
 agent  → types, provider, tool, approval, prompt, skill, config, embed
 export → types, session, tool, embed
 ui     → types, render, input, tool, agent      (for Debug* payload types only)
@@ -144,6 +148,8 @@ fin -sessions -t work           # list sessions tagged "work"
 fin -sessions -t -work          # list sessions NOT tagged "work"
 fin -c -repo "follow up"        # continue last session created in the current repo
 fin -sessions -repo             # list sessions created in the current repo
+fin -usage                      # token usage + estimated USD cost per model (prices from LiteLLM, cached 24h in ~/.cache/fin)
+fin -usage -by repo|tag|day|session -since 1w   # group differently / filter (also -t, -repo, -temp); JSON if piped (or -json)
 fin -q message words here       # queue a message into the last running session's FIFO (injected between turns, not just at the end)
 fin -q -s <uuid> message        # queue into a specific session
 fin -q -n <name> message        # queue into a named session

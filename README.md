@@ -17,6 +17,7 @@ Opinionated CLI agent harness in Go
 - **Token usage**: Input/output token counts and cache stats displayed in debug mode
 - **Piped input**: `git diff | fin "review this"`
 - **Shebang scripts**: `#!/usr/bin/env -S fin -f` — make prompt files executable
+- **Usage and cost**: `fin -usage` aggregates token usage across sessions and estimates USD cost using LiteLLM prices (fetched at runtime, cached for 24h); group with `-by model|repo|tag|day|session`
 - **Output modes**: `default` (ANSI, streaming, parallel tool UI), `debug` (adds turn timings, token usage), `quiet` (stdout only for scripting)
 - **Tool selection**: `-tools` restricts the active tool set (`all`, `none`, or `read,shell,...`)
 - **Diagnostics**: `fin -doctor` prints a full diagnostic summary — models, providers (with key status), tools, builtin and discovered skills, AGENTS.md files, and session storage
@@ -87,6 +88,8 @@ fin -approve safe "fix the bug"         # auto-approve safe tools, prompt for de
 fin --max-turns 3 "quick summary"       # cap agent loop iterations
 
 # Diagnostics
+fin -usage                              # token usage + estimated cost per model
+fin -usage -by repo -since 1w           # group by model|repo|tag|day|session, filter by age/tag/repo
 fin -doctor                             # show models, providers, tools, skills, AGENTS.md files
 
 # Piped input
