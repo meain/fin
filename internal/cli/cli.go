@@ -468,6 +468,14 @@ func Run() int {
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
+	// NotifyContext keeps swallowing SIGINT until stopped. Once the first
+	// Ctrl+C has cancelled ctx, restore default handling so a second Ctrl+C
+	// force-quits even if something (e.g. the approval prompt's stdin read)
+	// ignores the context.
+	go func() {
+		<-ctx.Done()
+		cancel()
+	}()
 
 	// Write session header immediately so -q can find this session by ID.
 	_ = sw.Save(ag.Messages())

@@ -111,7 +111,7 @@ func (a *Agent) runTurn(ctx context.Context) (bool, error) {
 		return true, nil
 	}
 
-	items := a.approveAll(assistantMsg.ToolCalls)
+	items := a.approveAll(ctx, assistantMsg.ToolCalls)
 	for _, item := range items {
 		if item.err == nil {
 			a.ui.Debug(DebugToolArgs{ToolName: item.tc.Name, ToolArgs: item.args})
@@ -133,10 +133,10 @@ func (a *Agent) runTurn(ctx context.Context) (bool, error) {
 // approveAll runs the approval prompt for each tool call sequentially.
 // The phase is intentionally serial — interactive prompts can't safely run
 // in parallel.
-func (a *Agent) approveAll(calls []t.ToolCall) []approvedTool {
+func (a *Agent) approveAll(ctx context.Context, calls []t.ToolCall) []approvedTool {
 	items := make([]approvedTool, len(calls))
 	for i, tc := range calls {
-		tl, args, err := a.approveTool(tc)
+		tl, args, err := a.approveTool(ctx, tc)
 		items[i] = approvedTool{tc: tc, tool: tl, args: args, err: err}
 	}
 	return items
@@ -400,7 +400,7 @@ func (a *Agent) consumeStream(stream provider.Stream, streamStart time.Time) (ms
 
 // approveTool looks up a tool by name, parses its JSON arguments, and
 // prompts the user when auto-approval doesn't apply.
-func (a *Agent) approveTool(tc t.ToolCall) (tool.Tool, map[string]any, error) {
+func (a *Agent) approveTool(ctx context.Context, tc t.ToolCall) (tool.Tool, map[string]any, error) {
 	tl := tool.Find(a.tools, tc.Name)
 	if tl == nil {
 		return nil, nil, fmt.Errorf("unknown tool: %s", tc.Name)
@@ -421,7 +421,7 @@ func (a *Agent) approveTool(tc t.ToolCall) (tool.Tool, map[string]any, error) {
 		return nil, args, fmt.Errorf("tool call denied by config")
 	case approval.Ask:
 		a.ui.ToolCallStart(tc.Name, args)
-		if !a.ui.ToolApprovalPrompt(tc.Name, args) {
+		if !a.ui.ToolApprovalPrompt(ctx, tc.Name, args) {
 			return nil, nil, fmt.Errorf("tool call denied by user")
 		}
 	}

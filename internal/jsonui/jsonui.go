@@ -26,6 +26,7 @@ package jsonui
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"os"
 	"sync"
@@ -106,14 +107,29 @@ func (u *UI) ToolCallStart(name string, args map[string]any) {
 
 // ToolApprovalPrompt emits an approval request and blocks until the frontend
 // writes a decision on stdin. Denies on EOF or malformed input.
-func (u *UI) ToolApprovalPrompt(name string, args map[string]any) bool {
+func (u *UI) ToolApprovalPrompt(ctx context.Context, name string, args map[string]any) bool {
 	u.approvalMu.Lock()
 	defer u.approvalMu.Unlock()
 
 	u.emit(map[string]any{"t": "approval", "name": name, "args": args})
 
-	line, err := u.in.ReadBytes('\n')
-	if len(line) == 0 && err != nil {
+	type readResult struct {
+		line []byte
+		err  error
+	}
+	resCh := make(chan readResult, 1)
+	go func() {
+		line, err := u.in.ReadBytes('\n')
+		resCh <- readResult{line, err}
+	}()
+	var line []byte
+	select {
+	case r := <-resCh:
+		if len(r.line) == 0 && r.err != nil {
+			return false
+		}
+		line = r.line
+	case <-ctx.Done():
 		return false
 	}
 	var reply struct {

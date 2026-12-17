@@ -5,6 +5,7 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -82,6 +83,7 @@ type UIEvent struct {
 	Index   int
 	Total   int
 	Reply   chan bool
+	Ctx     context.Context // set for approval events; cancelled when the user interrupts
 	Session *agent.SessionInfoData
 	Retry   *agent.RetryData
 	Debug   agent.DebugEvent
@@ -238,12 +240,12 @@ func (u *UI) ToolCallStart(name string, args map[string]any) {
 }
 
 // ToolApprovalPrompt asks the user to approve a tool call. Blocks until answered.
-func (u *UI) ToolApprovalPrompt(name string, args map[string]any) bool {
+func (u *UI) ToolApprovalPrompt(ctx context.Context, name string, args map[string]any) bool {
 	if u.events == nil {
 		return false
 	}
 	reply := make(chan bool, 1)
-	return u.sendSync(UIEvent{Kind: uiToolApproval, Name: name, Args: args, Reply: reply})
+	return u.sendSync(UIEvent{Kind: uiToolApproval, Name: name, Args: args, Reply: reply, Ctx: ctx})
 }
 
 func (u *UI) Info(msg string) {
@@ -815,10 +817,21 @@ func (u *UI) handleToolApproval(ev UIEvent) {
 		}
 	} else {
 		u.write(fmt.Sprintf("%s%sallow %s? [y/N]%s ", render.Bold, render.Yellow, ev.Name, render.Reset))
-		var input string
-		fmt.Scanln(&input)
-		input = strings.TrimSpace(strings.ToLower(input))
-		approved = input == "y" || input == "yes"
+		// Read in a goroutine so a cancelled context (Ctrl+C) can abandon
+		// the prompt instead of waiting for a line that never comes.
+		lineCh := make(chan string, 1)
+		go func() {
+			var s string
+			fmt.Scanln(&s)
+			lineCh <- s
+		}()
+		select {
+		case input := <-lineCh:
+			input = strings.TrimSpace(strings.ToLower(input))
+			approved = input == "y" || input == "yes"
+		case <-ev.Ctx.Done():
+			u.write("\n")
+		}
 	}
 	ev.Reply <- approved
 }
